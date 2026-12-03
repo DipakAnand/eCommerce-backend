@@ -11,5 +11,29 @@ const create = () => {
     products.set(products.id, products);
     return products;
 }
+const findById = (id) => {
+    return products.get(id);
+};
 
-module.exports = {findAll, create}
+const update = (id, data) => {
+    const existingProduct = products.get(id);
+    if (!existingProduct) {
+        return null;
+    }
+    const updatedProduct = {
+        ...existingProduct,
+        ...data,
+        id:existingProduct.id
+    }
+
+    products.set(id, updatedProduct);
+    
+    return updatedProduct;
+
+}
+
+const remove = (id) => {
+    return products.delete(id);
+}
+
+module.exports = {findAll, create, findById, update, remove}

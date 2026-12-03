@@ -16,4 +16,34 @@ const createProduct = (data) => {
     return getRepo.create(product);
 }
 
-module.exports = { getAllProducts, createProduct};
+const getProductById = (id) => {
+    const product = getRepo.findById(id);
+
+    if (!product) {
+        throw new AppError("Product not found", 404);
+    }
+
+    return product;
+};
+
+const updateProduct = (id,data) => {
+    const updatedProduct = getRepo.update(id, data);
+
+    if (!updatedProduct) {
+        throw new Error("Product not found",404);
+    }
+
+    return updatedProduct;
+}
+
+const deleteProduct = (id) => {
+    const deleted = getRepo.remove(id);
+
+    if (!deleted) {
+        throw new Error("Product not found",404);
+    }
+
+    return deleted;
+}
+
+module.exports = { getAllProducts, createProduct, getProductById,updateProduct, deleteProduct};
