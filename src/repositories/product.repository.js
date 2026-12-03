@@ -1,11 +1,42 @@
 const products = require('../data/products');
 
-const findAll = () => {
-    console.log("Map:", products);
-    console.log("Map size:", products.size);
+const findAll = (offset = 0, limit = 10, filters = {}) => {
 
-    return Array.from(products.values());
-}
+    let allProducts = Array.from(products.values());
+
+    const { search, minPrice, maxPrice, inStock } = filters;
+
+    if (search) {
+        allProducts = allProducts.filter(product =>
+            product.name.toLowerCase().includes(
+                search.toLowerCase()
+            )
+        );
+    }
+
+    if (minPrice !== undefined) {
+        allProducts = allProducts.filter(product =>
+            product.price >= minPrice
+        );
+    }
+
+    if (maxPrice !== undefined) {
+        allProducts = allProducts.filter(product =>
+            product.price <= maxPrice
+        );
+    }
+
+    if (inStock !== undefined) {
+        allProducts = allProducts.filter(product =>
+            inStock ? product.stock > 0 : product.stock === 0
+        );
+    }
+
+    return {
+        items: allProducts.slice(offset, offset + limit),
+        totalItems: allProducts.length
+    };
+};
 
 const create = () => {
     products.set(products.id, products);

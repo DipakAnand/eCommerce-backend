@@ -1,8 +1,26 @@
 const getRepo = require('../repositories/product.repository');
 
-const getAllProducts = () => {
-     return getRepo.findAll();
-}
+const getAllProducts = (page = 1, limit = 10, filters = {}) => {
+
+    const offset = (page - 1) * limit;
+
+    const { items, totalItems } =
+        getRepo.findAll(offset, limit, filters);
+
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return {
+        items,
+        pagination: {
+            page,
+            limit,
+            totalItems,
+            totalPages,
+            hasNextPage: page < totalPages,
+            hasPreviousPage: page > 1
+        }
+    };
+};
 
 let nextId = 4;
 
