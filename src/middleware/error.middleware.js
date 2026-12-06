@@ -6,7 +6,8 @@ const errorHandler = (err, req, res, next) => {
 
     const statusCode = err.statusCode || 500;
 
-    console.error(err.stack);
+    // console.error(err.stack);
+    console.error("Actual error:", err);
 
     return res.status(statusCode).json({
         success: false,
