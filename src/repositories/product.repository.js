@@ -82,7 +82,9 @@ const update = (id, data) => {
 const remove = (id) => {
   return products.delete(id);
 };
-
+const findByIdSync = (id) => {
+  return products.get(id);
+};
 module.exports = {
   findAllForExport,
   findAll,
@@ -90,4 +92,5 @@ module.exports = {
   findById,
   update,
   remove,
+  findByIdSync
 };
