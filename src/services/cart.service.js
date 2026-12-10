@@ -1,35 +1,33 @@
-const cartRepository = require("../repositories/cart.repository");
-const productRepository = require("../repositories/product.repository");
+const cartRepository = require("../repositories/cart.pg.repository");
+
+const productRepository = require("../repositories/product.pg.repository");
+
 const AppError = require("../utils/AppError");
 
 // Validate quantity
+
 const validateQuantity = (quantity) => {
-  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+  if (
+    !Number.isSafeInteger(quantity) ||
+    quantity <= 0 ||
+    quantity > 2147483647
+  ) {
     throw new AppError("Invalid quantity", 400);
   }
 };
 
-// Get cart with calculated totals
+// Get complete customer cart
+
 const getCart = async (customerId) => {
-  const cart = cartRepository.getCart(customerId);
+  const cartItems = await cartRepository.getCart(customerId);
 
-  const items = await Promise.all(
-    Array.from(cart.entries()).map(async ([productId, quantity]) => {
-      const product = await productRepository.findById(productId);
-
-      if (!product) {
-        throw new AppError(`Product ${productId} is unavailable`, 409);
-      }
-
-      return {
-        productId,
-        name: product.name,
-        price: product.price,
-        quantity,
-        subtotal: product.price * quantity,
-      };
-    })
-  );
+  const items = cartItems.map((item) => ({
+    productId: item.productId,
+    name: item.name,
+    price: item.price,
+    quantity: item.quantity,
+    subtotal: item.subtotal,
+  }));
 
   const totalQuantity = items.reduce((total, item) => total + item.quantity, 0);
 
@@ -44,6 +42,7 @@ const getCart = async (customerId) => {
 };
 
 // Add product to cart
+
 const addItem = async (customerId, productId, quantity) => {
   validateQuantity(quantity);
 
@@ -53,22 +52,17 @@ const addItem = async (customerId, productId, quantity) => {
     throw new AppError("Product not found", 404);
   }
 
-  const cart = cartRepository.getCart(customerId);
+  const item = await cartRepository.addItem(customerId, productId, quantity);
 
-  const existingQuantity = cart.get(productId) || 0;
-
-  const newQuantity = existingQuantity + quantity;
-
-  if (!Number.isSafeInteger(newQuantity) || newQuantity > product.stock) {
+  if (!item) {
     throw new AppError("Insufficient stock", 409);
   }
-
-  cartRepository.setItem(customerId, productId, newQuantity);
 
   return getCart(customerId);
 };
 
-// Update product quantity
+// Update cart item quantity
+
 const updateItem = async (customerId, productId, quantity) => {
   validateQuantity(quantity);
 
@@ -78,24 +72,31 @@ const updateItem = async (customerId, productId, quantity) => {
     throw new AppError("Product not found", 404);
   }
 
-  const cart = cartRepository.getCart(customerId);
+  const cartItems = await cartRepository.getCart(customerId);
 
-  if (!cart.has(productId)) {
+  const existingItem = cartItems.find((item) => item.productId === productId);
+
+  if (!existingItem) {
     throw new AppError("Item not found in cart", 404);
   }
 
-  if (quantity > product.stock) {
-    throw new AppError("Insufficient stock", 409);
-  }
+  const updatedItem = await cartRepository.updateItem(
+    customerId,
+    productId,
+    quantity
+  );
 
-  cartRepository.setItem(customerId, productId, quantity);
+  if (!updatedItem) {
+    throw new AppError("Item unavailable or insufficient stock", 409);
+  }
 
   return getCart(customerId);
 };
 
 // Remove product from cart
+
 const removeItem = async (customerId, productId) => {
-  const removed = cartRepository.removeItem(customerId, productId);
+  const removed = await cartRepository.removeItem(customerId, productId);
 
   if (!removed) {
     throw new AppError("Item not found in cart", 404);

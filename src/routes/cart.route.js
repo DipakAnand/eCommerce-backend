@@ -1,13 +1,13 @@
 const express = require("express");
 
+const router = express.Router();
+
 const {
   getCart,
   addItem,
   updateItem,
   removeItem,
 } = require("../controllers/cart.controller");
-
-const router = express.Router();
 
 router.get("/", getCart);
 
