@@ -6,6 +6,7 @@ const validateProduct = (req, res, next) => {
 
     if (typeof name !== "string" || !name.trim()) {
         return next(
+            console.log(req.body),
             new AppError("Product name is required", 400)
         );
     }

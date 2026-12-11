@@ -6,7 +6,9 @@ const AppError = require("../utils/AppError");
 
 // Temporary development customer
 
-const CUSTOMER_ID = 1;
+// const cart =
+//     await cartService
+//     .getCart(req.user.id);
 
 // Validate order UUID
 
@@ -24,7 +26,7 @@ const validateOrderId = (value) => {
 // Place order
 
 const placeOrder = asyncHandler(async (req, res) => {
-  const order = await orderService.placeOrder(CUSTOMER_ID);
+  const order = await orderService.placeOrder(req.user.id);
 
   return res.status(201).json(order);
 });
@@ -32,7 +34,7 @@ const placeOrder = asyncHandler(async (req, res) => {
 // Get all orders
 
 const getOrders = asyncHandler(async (req, res) => {
-  const orders = await orderService.getOrders(CUSTOMER_ID);
+  const orders = await orderService.getOrders(req.user.id);
 
   return res.status(200).json(orders);
 });
@@ -42,7 +44,7 @@ const getOrders = asyncHandler(async (req, res) => {
 const getOrderById = asyncHandler(async (req, res) => {
   const orderId = validateOrderId(req.params.id);
 
-  const order = await orderService.getOrderById(CUSTOMER_ID, orderId);
+  const order = await orderService.getOrderById(req.user.id, orderId);
 
   return res.status(200).json(order);
 });
@@ -52,7 +54,7 @@ const getOrderById = asyncHandler(async (req, res) => {
 const cancelOrder = asyncHandler(async (req, res) => {
   const orderId = validateOrderId(req.params.id);
 
-  const order = await orderService.cancelOrder(CUSTOMER_ID, orderId);
+  const order = await orderService.cancelOrder(req.user.id, orderId);
 
   return res.status(200).json(order);
 });

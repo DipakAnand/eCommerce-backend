@@ -1,3 +1,4 @@
+const { getCache, setCache, deleteCache } = require("../utils/cache.utils");
 const productRepository = require("../repositories/product.pg.repository");
 
 const AppError = require("../utils/AppError");
@@ -43,23 +44,40 @@ const createProduct = async (data) => {
 };
 
 const getProductById = async (id) => {
+  const cacheKey = `product:${id}`;
+
+  const cachedProduct = await getCache(cacheKey);
+
+  if (cachedProduct !== null) {
+    console.log("CACHE HIT:", cacheKey);
+    return cachedProduct;
+  }
+
+  console.log("CACHE MISS:", cacheKey);
+
   const product = await productRepository.findById(id);
 
   if (!product) {
     throw new AppError("Product not found", 404);
   }
 
+  await setCache(cacheKey, product);
+
   return product;
 };
 
 const updateProduct = async (id, data) => {
-  const updatedProduct = await productRepository.update(id, data);
+  const product = await productRepository.update(id, data);
 
-  if (!updatedProduct) {
+  if (!product) {
     throw new AppError("Product not found", 404);
   }
 
-  return updatedProduct;
+  await deleteCache(`product:${id}`);
+
+  console.log("CACHE INVALIDATED:", `product:${id}`);
+
+  return product;
 };
 
 const deleteProduct = async (id) => {
@@ -69,12 +87,13 @@ const deleteProduct = async (id) => {
     if (!deleted) {
       throw new AppError("Product not found", 404);
     }
+
+    await deleteCache(`product:${id}`);
+
+    console.log("CACHE INVALIDATED:", `product:${id}`);
   } catch (error) {
     if (error.code === "23503") {
-      throw new AppError(
-        "Product cannot be deleted because it is referenced by existing records",
-        409
-      );
+      throw new AppError("Product is associated with existing records", 409);
     }
 
     throw error;
